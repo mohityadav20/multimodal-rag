@@ -13,7 +13,7 @@ try:
     from ollama import chat, ChatResponse
     import PyPDF2
     import docx
-    from langchain.text_splitter import RecursiveCharacterTextSplitter
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
     import cv2
     import pytesseract
     from ultralytics import YOLO
