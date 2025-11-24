@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 import mimetypes
 
-# Import all dependencies directly
+# Import core dependencies
 try:
     import chromadb
     from chromadb.utils import embedding_functions
@@ -14,15 +14,31 @@ try:
     import PyPDF2
     import docx
     from langchain_text_splitters import RecursiveCharacterTextSplitter
-    import cv2
-    import pytesseract
-    from ultralytics import YOLO
-    from faster_whisper import WhisperModel
     DEPENDENCIES_AVAILABLE = True
 except ImportError as e:
     st.error(f"Missing dependency: {e}")
     st.error("Please install required packages: pip install -r requirements.txt")
     DEPENDENCIES_AVAILABLE = False
+
+# Import optional dependencies based on enabled features
+ENABLE_IMAGES = os.getenv("ENABLE_IMAGES", "0") == "1"
+ENABLE_AUDIO = os.getenv("ENABLE_AUDIO", "0") == "1"
+
+if ENABLE_IMAGES:
+    try:
+        import cv2
+        import pytesseract
+        from ultralytics import YOLO
+    except ImportError:
+        ENABLE_IMAGES = False
+        st.warning("Image processing disabled: missing cv2, pytesseract, or ultralytics")
+
+if ENABLE_AUDIO:
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        ENABLE_AUDIO = False
+        st.warning("Audio processing disabled: missing faster-whisper")
 
 # Configure Streamlit page
 st.set_page_config(
@@ -55,8 +71,8 @@ LLM_MODEL = os.getenv("LLM_MODEL", "gemma3:1b")
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", 400))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", 40))
 
-# Configure Tesseract path for Windows
-if os.name == 'nt':  # Windows
+# Configure Tesseract path for Windows (only if image processing enabled)
+if ENABLE_IMAGES and os.name == 'nt':  # Windows
     tesseract_paths = [
         r"C:\Program Files\Tesseract-OCR\tesseract.exe",
         r"C:\Users\AppData\Local\Tesseract-OCR\tesseract.exe",
@@ -64,7 +80,11 @@ if os.name == 'nt':  # Windows
     ]
     for path in tesseract_paths:
         if os.path.exists(path) or path == "tesseract":
-            pytesseract.pytesseract.tesseract_cmd = path
+            try:
+                import pytesseract
+                pytesseract.pytesseract.tesseract_cmd = path
+            except:
+                pass
             break
 
 # Helper functions for processing different file types
@@ -103,8 +123,6 @@ def chunk_text_simple(text: str, chunk_size: int = 800, overlap: int = 100) -> L
     return [c for c in chunks if c]
 
 ENABLE_DOCS = os.getenv("ENABLE_DOCS", "1") == "1"
-ENABLE_IMAGES = os.getenv("ENABLE_IMAGES", "0") == "1"  # default off for free-tier
-ENABLE_AUDIO = os.getenv("ENABLE_AUDIO", "0") == "1"    # default off for free-tier
 
 class MultimodalRAG:
     def __init__(self):
