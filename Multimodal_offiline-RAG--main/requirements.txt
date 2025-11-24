@@ -1,0 +1,11 @@
+streamlit
+chromadb
+ollama
+PyPDF2
+python-docx
+langchain
+faster-whisper
+opencv-python
+pytesseract
+ultralytics
+# pathlib removed (builtin)

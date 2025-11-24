@@ -1,0 +1,36 @@
+version: '3.9'
+services:
+  ollama:
+    image: ghcr.io/ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: multimodal-rag-app
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+    env_file: .env
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app
+      - chroma_data:/app/chroma_store
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    command: ["bash", "entrypoint.sh"]
+
+volumes:
+  ollama_data:
+  chroma_data:
